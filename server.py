@@ -176,6 +176,14 @@ class Handler(BaseHTTPRequestHandler):
                     with open(fp, "rb") as f:
                         return self._send(200, f.read(), "image/png")
             return self._send(404, {"error": "not found"})
+        if path == "/api/orders":
+            rows = []
+            for jid, job in JOBS.items():
+                rows.append({"id": jid, "status": job.get("status"), "stage": job.get("stage"),
+                             "total": job.get("total"), "done": len(job.get("results") or {}),
+                             "order": job.get("order")})
+            rows.sort(key=lambda r: r["id"])
+            return self._send(200, {"count": len(rows), "orders": rows})
         if path.startswith("/api/order/"):
             oid = path.rsplit("/", 1)[-1]
             job = JOBS.get(oid)
@@ -221,8 +229,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             return self._send(400, {"error": f"bad request: {e}"})
         oid = uuid.uuid4().hex[:10]
+        summary = {k: payload.get(k) for k in ("product", "audience", "offer", "price", "priceOnImage")}
+        summary["brand"] = payload.get("brand") or {}
+        summary["angles"] = payload.get("angles") or []
         JOBS[oid] = {"id": oid, "status": "running", "stage": "排隊中", "current": 0,
-                     "total": len(payload.get("angles", [])), "results": {}, "created": None}
+                     "total": len(payload.get("angles", [])), "results": {}, "created": None,
+                     "order": summary}
         threading.Thread(target=run_job, args=(oid, payload), daemon=True).start()
         return self._send(200, {"id": oid})
 
