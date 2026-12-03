@@ -274,7 +274,21 @@ function render(job){
   }).join("");
 }
 
+async function loadLatest(){
+  try{
+    const r = await fetch("/api/orders");
+    const d = await r.json();
+    const orders = (d.orders||[]).filter(o=>o.status !== "cancelled");
+    if(!orders.length) return;
+    const last = orders[orders.length-1];
+    state.orderId = last.id;
+    poll(last.id);
+    $("#status").textContent = "已有工單，載入中…";
+  }catch(e){}
+}
+
 $("#go").addEventListener("click", go);
+loadLatest();
 ["f_product","f_age1","f_age2"].forEach(id=>$("#"+id).addEventListener("input", ()=>previewChips(readForm())));
 document.querySelectorAll(".seg").forEach(seg=>{
   seg.addEventListener("click", e=>{
