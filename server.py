@@ -8,7 +8,7 @@ import subprocess
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JOBS = {}
@@ -171,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/img/"):
             parts = path.strip("/").split("/")
             if len(parts) == 3:
-                fp = os.path.join(ROOT, "jobs", parts[1], os.path.basename(parts[2]))
+                fp = os.path.join(ROOT, "jobs", parts[1], os.path.basename(unquote(parts[2])))
                 if os.path.isfile(fp):
                     with open(fp, "rb") as f:
                         return self._send(200, f.read(), "image/png")
@@ -207,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
             os.makedirs(job_dir, exist_ok=True)
             for it in data.get("items", []):
                 i = int(it.get("index", 0))
-                name = f"{i + 1:02d}-{safe_name(it.get('title'), 'ad')}.png"
+                name = f"{i + 1:02d}.png"
                 if it.get("imageDataUrl"):
                     try:
                         save_data_url(it["imageDataUrl"], os.path.join(job_dir, name))
