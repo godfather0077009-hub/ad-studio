@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出圖工作台</title>
+<style>
+  :root{
+    --bg:#f6f2ec; --card:#fffdf9; --ink:#26211c; --muted:#8a7f73;
+    --line:#e7ded1; --accent:#b5593a; --ok:#2f7d4f; --warn:#b07d1a; --bad:#b03b2e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+    font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  header{max-width:900px;margin:0 auto;padding:32px 24px 4px}
+  h1{font-size:23px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  main{max-width:900px;margin:0 auto;padding:12px 24px 80px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+  textarea{width:100%;min-height:150px;padding:14px;border:1px solid var(--line);border-radius:12px;
+    font:inherit;font-size:15px;line-height:1.7;resize:vertical;background:#fff}
+  textarea:focus{outline:2px solid rgba(181,89,58,.25);border-color:var(--accent)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px}
+  .fields .full{grid-column:1/-1}
+  .fields label{display:block;font-size:13px;color:var(--ink);font-weight:600;margin-bottom:8px}
+  .fields input,.fields select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:11px;
+    font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+  .fields input:focus,.fields select:focus{outline:2px solid rgba(181,89,58,.25);border-color:var(--accent)}
+  .tip{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .seg{display:flex;gap:10px;flex-wrap:wrap}
+  .segbtn{background:#fff;border:1px solid var(--line);color:var(--muted);padding:12px 22px;border-radius:11px;font-size:15px}
+  .segbtn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .agerow{display:flex;align-items:center;gap:8px}
+  .agerow input{width:88px;text-align:center}
+  .agerow span{color:var(--muted);font-size:14px}
+  @media(max-width:720px){.fields{grid-template-columns:1fr}}
+  .chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:400;margin-top:10px}
+  .chk input{width:auto}
+  .hidden{display:none}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  button{cursor:pointer;font:inherit;border-radius:12px;border:1px solid transparent;padding:12px 26px;font-size:15px;transition:.15s}
+  .primary{background:var(--accent);color:#fff;font-weight:700}
+  .primary:hover{filter:brightness(1.06)}
+  .primary:disabled{opacity:.5;cursor:not-allowed}
+  .ghost{background:#fff;border-color:var(--line)}
+  .status{font-size:13px;color:var(--muted)}
+  .thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--line)}
+  .hidden{display:none}
+  details{margin-top:14px;font-size:13px;color:var(--muted)}
+  details input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;margin-top:6px}
+  .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .res{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .res .imgwrap{aspect-ratio:1/1;background:#efe9df;display:flex;align-items:center;justify-content:center}
+  .res img{width:100%;height:100%;object-fit:cover;display:block}
+  .res .txt{padding:12px 14px 14px}
+  .res .t{font-weight:700;font-size:15px}
+  .res .s{color:var(--muted);font-size:13px;margin-top:2px}
+  .res .p{font-size:13px;margin-top:8px;color:#4a423a}
+  .res .c{margin-top:8px;font-size:12px;color:var(--accent);font-weight:600}
+  a.dl{color:var(--accent);font-size:12px;text-decoration:none;border-bottom:1px dashed currentColor}
+  .spinner{width:26px;height:26px;border:3px solid #e0d6c8;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .scan{margin-top:10px;font-size:13px}
+  .scan .bad{color:var(--bad)} .scan .good{color:var(--ok)}
+  h2{font-size:15px;margin:0 0 12px}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{font-size:12px;background:#f1ece3;color:#6b6157;border-radius:999px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>出圖工作台</h1>
+  <p class="sub">填完按一顆鍵，五個切角、五張圖、文案一次給妳。</p>
+</header>
+<main>
+
+  <section class="panel">
+    <h2>需求</h2>
+    <div class="fields">
+      <div class="full"><label>廣告類別</label>
+        <select id="f_kind">
+          <option value="產品">產品</option>
+          <option value="服務">服務</option>
+          <option value="活動">活動／檔期</option>
+          <option value="品牌">品牌形象</option>
+        </select>
+      </div>
+
+      <div class="full"><label>點擊後的目的</label>
+        <div class="seg" id="segOffer">
+          <button type="button" class="segbtn on" data-v="free">免費</button>
+          <button type="button" class="segbtn" data-v="buy">價格</button>
+        </div>
+      </div>
+
+      <div class="full hidden" id="priceWrap"><label>金額</label>
+        <input id="f_price" type="text" placeholder="例如 990" style="max-width:220px">
+        <label class="chk"><input type="checkbox" id="f_priceOnImage"> 金額要印在圖上</label>
+      </div>
+
+      <div class="full"><label>產品名稱</label>
+        <input id="f_product" type="text" placeholder="填商品名稱即可，例如「亞麻籽堅果飲」">
+        <p class="tip">不同產品，切角會不一樣。</p>
+      </div>
+
+      <div><label>年齡區間</label>
+        <div class="agerow">
+          <input id="f_age1" type="text" value="30">
+          <span>至</span>
+          <input id="f_age2" type="text" value="60">
+          <span>歲</span>
+        </div>
+      </div>
+
+      <div><label>性別</label>
+        <div class="seg" id="segGender">
+          <button type="button" class="segbtn" data-v="男">男</button>
+          <button type="button" class="segbtn on" data-v="女">女</button>
+          <button type="button" class="segbtn" data-v="男女">男女</button>
+        </div>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <input id="img" type="file" accept="image/*" style="font-size:13px">
+      <img id="thumb" class="thumb hidden" alt="">
+      <span class="status" id="fileNote">產品照：未上傳（沒有照片，產品會走樣）</span>
+    </div>
+    <div class="row">
+      <button class="primary" id="go">直接出圖</button>
+      <span class="status" id="status">待命</span>
+    </div>
+    <div class="scan" id="scan"></div>
+    <details>
+      <summary>品牌設定（可留空，留空就用預設調性）</summary>
+      <input id="brand" placeholder="品牌／客戶，例如 馬玉山 GREENMAX">
+      <input id="colors" placeholder="色系，例如 奶油白、磚紅、原木">
+      <input id="tone" placeholder="調性，例如 溫暖、自然光、日系極簡">
+    </details>
+    <p class="hint">有產品照，包裝、品名、成分字樣會照原樣保留；沒有就純生成，商品會變成「類似款」。</p>
+  </section>
+
+  <section class="panel">
+    <h2>成品</h2>
+    <div class="results" id="results"><p class="hint">出圖後一張一張長出來，每張可下載 1080×1080。</p></div>
+  </section>
+
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const state = { imageDataUrl:null, orderId:null };
+
+const BANNED = ["免費","治療","療效","改善","治好","失眠","循環","最","第一","唯一","保證","100%","立即購買","下單","療程"];
+
+const LIB = {
+  food: [
+    {title:"早餐，不用想",scene:"bright kitchen counter in morning light, product on a pale marble surface with a glass of the drink, fresh ingredients around, linen napkin"},
+    {title:"成分短，才敢天天喝",scene:"clean overhead flat lay on pale stone, product at right, small wooden bowls of raw ingredients scattered, linen cloth, soft natural light"},
+    {title:"纖維夠，人就輕",scene:"bright airy scene by a window, product on a wooden sill with a tall glass of the drink, sheer curtain, green leaves blurred"},
+    {title:"下午三點，換一杯",scene:"warm home office desk in mid-afternoon, product beside a glass, open notebook, laptop softly out of focus, warm sunlight"},
+    {title:"40 歲以後，早餐要挑",scene:"warm modern kitchen, a woman around 48 in a linen shirt holding a glass, product on the counter, soft morning light"}
+  ],
+  item: [
+    {title:"回家先泡一泡",scene:"cosy living room at night, a woman around 42 on a linen sofa with feet in the product, warm lamp light, book and tea nearby"},
+    {title:"站一整天，回家先放鬆",scene:"woman around 45 just home from work, still in a navy work blouse, sitting on a sofa, feet in the product, evening lamp light, lived-in living room"},
+    {title:"這二十分鐘，誰都別找妳",scene:"quiet bathroom at night in candlelight, product on a wooden mat with steam, an open book and a glass of water on a stool, warm glow, no people"},
+    {title:"送給那個總說不用的人",scene:"warm family moment, an elegant woman around 62 using the product, her adult daughter's hand on her shoulder, soft afternoon light, cream tones"},
+    {title:"不用搬，推著走",scene:"minimal bright living room, a woman around 38 moving the product across a pale oak floor with one hand, plant and sofa, morning light"}
+  ],
+  general: [
+    {title:"先給自己十分鐘",scene:"calm warm interior in late afternoon light, a woman around 40 using the product, soft shadows, quiet and lived-in"},
+    {title:"每天早上都用得到",scene:"bright morning kitchen scene, product on the counter beside everyday objects, natural light, airy"},
+    {title:"這一組，家裡人一起用",scene:"warm family living room, two generations using the product together, natural light, tender and unposed"},
+    {title:"用了才知道差別",scene:"close-up product still life on a warm beige seamless background, soft gradient shadow, rim light, minimal"},
+    {title:"先試，再決定",scene:"minimal warm interior, product on a pale oak floor beside folded towels, soft directional light on a cream wall"}
+  ]
+};
+const FREE_SUBS = ["登記一組，寄到妳家","填地址就寄，不用先付","先寄一台，用完再說","登記就寄，不用付","不合用，說一聲就好"];
+const BUY_SUBS  = ["今天下單，明天到","滿千免運，只到週日","限時優惠，售完為止","會員再折 $100","點擊看完整規格"];
+
+function readForm(){
+  const product = ($("#f_product").value||"").trim();
+  const a1 = ($("#f_age1").value||"").trim();
+  const a2 = ($("#f_age2").value||"").trim();
+  const age = a1 && a2 ? `${a1}-${a2}歲` : (a1||a2||"");
+  const who = document.querySelector("#segGender .segbtn.on")?.dataset.v || "";
+  const offer = document.querySelector("#segOffer .segbtn.on")?.dataset.v || "buy";
+  const kind = $("#f_kind").value;
+  const price = ($("#f_price").value||"").trim();
+  const priceOnImage = $("#f_priceOnImage").checked;
+  return {product, age, who, offer, kind, price, priceOnImage,
+          audience:[who, age].filter(Boolean).join(" ").trim()};
+}
+
+function buildAngles(o){
+  const p = (o.product||"").toLowerCase();
+  const cat = /飲|茶|咖啡|奶|湯|食品|保健|麥片|穀|果汁/.test(p) ? "food"
+            : /桶|機|鍋|椅|墊|枕|燈|器|壺|床|鞋|衣|包/.test(p) ? "item" : "general";
+  const subs = o.offer === "free" ? FREE_SUBS : BUY_SUBS;
+  return LIB[cat].map((a,i)=>({
+    title:a.title, subtitle:subs[i], scene:a.scene, post:"", cta:o.offer === "free" ? "登記領取" : "了解詳情"
+  }));
+}
+
+function previewChips(o){
+  const c = [];
+  if(o.product) c.push("主題 "+o.product);
+  if(o.age) c.push("年齡 "+o.age);
+  if(o.who) c.push("對象 "+o.who);
+  if(o.kind) c.push("類別 "+o.kind);
+  c.push(o.offer === "free" ? "目的 免費" : "目的 價格");
+  if(o.offer === "buy" && o.price) c.push("金額 "+o.price + (o.priceOnImage ? "（印在圖上）" : ""));
+  $("#chips").innerHTML = c.map(x=>`<span class="chip">${x}</span>`).join("");
+}
+
+function scan(angles){
+  const hits = new Set();
+  angles.forEach(a=>[a.title,a.subtitle,a.post,a.cta].forEach(t=>{
+    BANNED.forEach(w=>{ if((t||"").includes(w)) hits.add(w); });
+  }));
+  const el = $("#scan");
+  el.innerHTML = hits.size
+    ? `<span class="bad">文案檢查：這些字可能被擋或要有條件說明 → ${[...hits].join("、")}</span>`
+    : `<span class="good">文案檢查：沒踩到療效、免費、絕對用語、購買指令。</span>`;
+}
+
+function readImage(file){
+  return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); });
+}
+
+async function go(){
+  const o = readForm();
+  if(!o.product){ $("#status").textContent = "先填主題／產品"; $("#f_product").focus(); return; }
+  const angles = buildAngles(o);
+  previewChips(o); scan(angles);
+  $("#go").disabled = true; $("#results").innerHTML = "";
+  $("#status").textContent = "送出，開始出五張…";
+  const payload = {
+    brand:{name:$("#brand").value, colors:$("#colors").value, tone:$("#tone").value},
+    product:o.product, audience:o.audience || "一般消費者", offer:o.offer,
+    price:o.price, priceOnImage:o.priceOnImage,
+    imageDataUrl: state.imageDataUrl, angles
+  };
+  const r = await fetch("/api/order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const {id} = await r.json();
+  state.orderId = id; poll(id);
+}
+
+async function poll(id){
+  const job = await (await fetch("/api/order/"+id)).json();
+  $("#status").textContent = `${job.stage||""}（${job.current||0}/${job.total||0}）`;
+  render(job);
+  if(job.status !== "done") setTimeout(()=>poll(id), 2500);
+  else { $("#go").disabled = false; $("#status").textContent = "完成，成品在下面"; }
+}
+
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function render(job){
+  const items = Object.values(job.results||{}).sort((a,b)=>a.index-b.index);
+  if(!items.length) return;
+  $("#results").innerHTML = items.map(it=>{
+    if(it.status === "done") return `<div class="res">
+      <div class="imgwrap"><img src="${it.image}" alt=""></div>
+      <div class="txt"><div class="t">${esc(it.title)}</div><div class="s">${esc(it.subtitle)}</div>
+      ${it.post?`<div class="p">${esc(it.post)}</div>`:""}
+      <div class="c">${esc(it.cta)}</div>
+      <div style="margin-top:8px"><a class="dl" href="${it.image}" download>下載 1080×1080</a></div></div></div>`;
+    if(it.status === "error") return `<div class="res"><div class="imgwrap"><div style="padding:16px;text-align:center;color:#b03b2e;font-size:13px">這張失敗：${esc(it.error)}</div></div>
+      <div class="txt"><div class="t">${esc(it.title)}</div><div class="s">${esc(it.subtitle)}</div></div></div>`;
+    return `<div class="res"><div class="imgwrap"><div class="spinner"></div></div>
+      <div class="txt"><div class="t">${esc(it.title)}</div><div class="s">正在出圖…</div></div></div>`;
+  }).join("");
+}
+
+$("#go").addEventListener("click", go);
+["f_product","f_age1","f_age2"].forEach(id=>$("#"+id).addEventListener("input", ()=>previewChips(readForm())));
+document.querySelectorAll(".seg").forEach(seg=>{
+  seg.addEventListener("click", e=>{
+    const b = e.target.closest(".segbtn"); if(!b) return;
+    seg.querySelectorAll(".segbtn").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    if(seg.id === "segOffer") $("#priceWrap").classList.toggle("hidden", b.dataset.v !== "buy");
+    previewChips(readForm());
+  });
+});
+$("#img").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  state.imageDataUrl = await readImage(f);
+  const t = $("#thumb"); t.src = state.imageDataUrl; t.classList.remove("hidden");
+  $("#fileNote").textContent = "產品照：已上傳 " + f.name;
+});
+["brand","colors","tone"].forEach(id=>{
+  const el = $("#"+id);
+  el.value = localStorage.getItem("ad_"+id) || "";
+  el.addEventListener("input", ()=>localStorage.setItem("ad_"+id, el.value));
+});
+</script>
+</body>
+</html>
